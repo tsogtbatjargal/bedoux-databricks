@@ -32,6 +32,7 @@ from dataclasses import dataclass, field
 from src.bedoux import boundaries
 
 from . import rules, scorers
+from .tracing import NullTracer
 
 MAX_TOOL_CALLS = 6
 DEADLINE_S = 60.0
@@ -290,8 +291,30 @@ def _packet(session, results):
     })
 
 
-def answer(question, role, corpus, provider, *, clock=time.monotonic):
-    """Run one question. Returns the result dict scorers.py documents."""
+def answer(question, role, corpus, provider, *, clock=time.monotonic, tracer=None, reraise=()):
+    """Run one question. Returns the result dict scorers.py documents.
+    Exceptions in `reraise` (e.g. a spend cap) propagate instead of becoming
+    provider_error, so a capped run stops rather than answering with errors."""
+    tracer = tracer or NullTracer()
+    with tracer.span("pida.answer", "AGENT", {"question": question, "role": role}) as root:
+        result = _answer(question, role, corpus, provider, clock, tracer, tuple(reraise))
+        root.set_outputs({k: result[k] for k in ("status", "reasons", "citations", "answer")})
+        root.set_attributes({"tool_calls": len(result["tool_calls"]), "rounds": result["rounds"]})
+    result["trace_id"] = tracer.last_trace_id()
+    return result
+
+
+def _model_call(provider, packet, tracer):
+    with tracer.span("model_call", "LLM", {"payload_chars": len(packet)}) as span:
+        raw = provider.complete(packet, timeout_s=CALL_TIMEOUT_S)
+        usage = getattr(provider, "usage", None)
+        if usage:
+            span.set_attributes({k: v for k, v in usage[-1].items() if v is not None})
+        span.set_outputs({"reply_chars": len(raw or "")})
+        return raw
+
+
+def _answer(question, role, corpus, provider, clock, tracer, reraise=()):
     session = Session(corpus, role, question)
     results, calls, rounds = [], [], 0
     started = clock()
@@ -302,10 +325,12 @@ def answer(question, role, corpus, provider, *, clock=time.monotonic):
             break
         rounds += 1
         try:
-            raw = provider.complete(_packet(session, results), timeout_s=CALL_TIMEOUT_S)
+            raw = _model_call(provider, _packet(session, results), tracer)
             reply = json.loads(raw)
             if not isinstance(reply, dict):
                 raise ValueError
+        except reraise:
+            raise
         except TimeoutError:
             reasons = ["provider_timeout"]
             break
@@ -322,7 +347,12 @@ def answer(question, role, corpus, provider, *, clock=time.monotonic):
                 break
             tool = req.get("tool") if isinstance(req, dict) else None
             args = req.get("args", {}) if isinstance(req, dict) else None
-            st, why, res = execute_tool(session, tool, args if args is not None else {})
+            kind = "RETRIEVER" if tool == "search_documents" else "TOOL"
+            with tracer.span(f"tool.{tool}", kind, {"args": args}) as span:
+                st, why, res = execute_tool(session, tool, args if args is not None else {})
+                span.set_outputs({"status": st, "reason": why,
+                                  "ids": [r.get("chunk_id") or r.get("id") for r in res]
+                                  if isinstance(res, list) else res})
             calls.append({"tool": tool, "args": args, "executed": st == "ran", "refused": why})
             results.append({"tool": tool, "args": args, "status": st, "reason": why, "result": res})
             continue
