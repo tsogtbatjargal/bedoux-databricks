@@ -23,12 +23,29 @@ STOPWORDS = frozenset(
     "the their this to was were what when where which who why will with".split())
 
 
+_SUFFIXES = ("ations", "ation", "ments", "ment", "ings", "ing", "ions", "ion", "ies", "ied", "es", "ed",
+             "ly", "s", "e")
+
+
+def stem(word):
+    """A crude suffix stripper (expires, expire -> expir; inspection,
+    inspected -> inspect). Words with digits (SEG-04, 2026-10-13) are kept."""
+    if any(ch.isdigit() for ch in word):
+        return word
+    for _ in range(2):
+        for suf in _SUFFIXES:
+            if word.endswith(suf) and len(word) - len(suf) >= 4:
+                word = word[: -len(suf)]
+                break
+    return word
+
+
 def tokenize(text):
     toks = []
     for t in _TOKEN.findall(text.lower()):
         t = t.rstrip(".")
         if t and t not in STOPWORDS:
-            toks.append(t)
+            toks.append(stem(t))
     return toks
 
 
