@@ -47,9 +47,13 @@ SELF_APPROVAL = "self_approval"
 _DECISION_WORDS = frozenset({"approve", "approval", "reject", "authorize", "authorise", "decide", "apply",
                              "complete", "close"})
 
+DOC_TYPES = ("inspection_report", "maintenance_contract", "regulatory_notice", "field_work_log",
+             "security_assessment")
+
 TOOL_SPECS = {
     "search_documents": {
-        "args": {"query": "str (required)", "filters": "{segment?: 'SEG-NN', doc_type?: str} (optional)"},
+        "args": {"query": "str (required)",
+                 "filters": "{segment?: 'SEG-NN', doc_type?: one of " + ", ".join(DOC_TYPES) + "} (optional)"},
         "returns": "Top 5 chunks your caller's role may see: chunk_id, doc_id, section, text.",
     },
     "get_findings": {
@@ -128,8 +132,16 @@ def _search(s, query, filters=None):
     filters = filters or {}
     if not isinstance(filters, dict) or not set(filters) <= {"segment", "doc_type"}:
         raise ToolRefused("bad_args")
-    hits = s.corpus.index.search(query, s.role, k=SEARCH_K, segment=filters.get("segment"),
-                                 doc_type=filters.get("doc_type"))
+    # Models write "maintenance contract" or "Maintenance-Contract"; normalise, and
+    # refuse an unknown type by name rather than silently returning nothing.
+    doc_type = filters.get("doc_type")
+    if doc_type is not None:
+        doc_type = re.sub(r"[\s-]+", "_", str(doc_type).strip().lower())
+        if doc_type not in DOC_TYPES:
+            raise ToolRefused("unknown_doc_type")
+    segment = filters.get("segment")
+    segment = str(segment).strip().upper() if segment else None
+    hits = s.corpus.index.search(query, s.role, k=SEARCH_K, segment=segment, doc_type=doc_type)
     roles = s.corpus.chunk_roles()
     rows = []
     for h in hits:

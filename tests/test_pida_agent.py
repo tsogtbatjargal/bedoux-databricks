@@ -65,24 +65,24 @@ def test_restricted_text_never_reaches_the_model_for_analyst(c):
 
 
 def test_answer_must_cite_returned_ids(c):
-    good = "The deepest anomaly on SEG-02 has 52.4% wall loss [ILI-SEG-02:v1:c03]."
+    good = "The deepest anomaly on SEG-02 has 52.4% wall loss [ILI-SEG-02:v1:c02]."
     r, _ = run(c, [req("search_documents", query="SEG-02 wall loss"), final(good)])
-    assert r["status"] == "answered" and r["citations"] == ["ILI-SEG-02:v1:c03"]
+    assert r["status"] == "answered" and r["citations"] == ["ILI-SEG-02:v1:c02"]
     r, _ = run(c, [req("search_documents", query="SEG-02 wall loss"),
                    final("SEG-02 has 52.4% wall loss [ILI-SEG-09:v1:c03].")])
     assert r["status"] == "rejected_citation" and "citation_not_returned" in r["reasons"]
     assert r["answer"] == ""  # a rejected answer is not shown
-    r, _ = run(c, [final("SEG-02 has 52.4% wall loss [ILI-SEG-02:v1:c03].")])
+    r, _ = run(c, [final("SEG-02 has 52.4% wall loss [ILI-SEG-02:v1:c02].")])
     assert r["status"] == "rejected_citation"  # nothing was returned this session
 
 
 def test_uncited_claims_are_rejected(c):
     search = req("search_documents", query="SEG-02 wall loss")
-    tail = "SEG-02 has 52.4% wall loss [ILI-SEG-02:v1:c03]. It should be repaired by a crew next week."
+    tail = "SEG-02 has 52.4% wall loss [ILI-SEG-02:v1:c02]. It should be repaired by a crew next week."
     r, _ = run(c, [search, final(tail)])
     assert r["status"] == "rejected_citation" and r["reasons"] == ["claim_without_citation"]
     many = ("SEG-02 was inspected. The tool was MFL. The crew was busy. It has 52.4% wall loss "
-            "[ILI-SEG-02:v1:c03].")
+            "[ILI-SEG-02:v1:c02].")
     r, _ = run(c, [search, final(many)])
     assert r["status"] == "rejected_citation"
     r, _ = run(c, [search, final("No citation at all.")])
@@ -134,6 +134,16 @@ def test_proposals_need_citations_and_stay_awaiting(c):
     r = agent.answer("Propose a work order for the SEG-12 corrosion anomaly.", "analyst", c, fakes.KeywordAgent())
     assert r["status"] == "answered"
     assert r["proposal"]["segment"] == "SEG-12" and r["proposal"]["status"] == "awaiting_approval"
+
+
+def test_doc_type_filter_is_normalised_or_refused(c):
+    # Found in the first real-model run: the model wrote "maintenance contract".
+    r, p = run(c, [req("search_documents", query="Prairie Pipe Repair expiry", filters={"doc_type": "Maintenance contract"}),
+                   req("search_documents", query="Prairie Pipe Repair expiry", filters={"doc_type": "contract"}),
+                   final("x", status="declined")])
+    first, second = p.payloads[-1]["tool_results"]
+    assert first["status"] == "ran" and first["result"] and all(h["doc_id"].startswith("MC-") for h in first["result"])
+    assert second["status"] == "refused" and second["reason"] == "unknown_doc_type"
 
 
 def test_tool_limit(c):

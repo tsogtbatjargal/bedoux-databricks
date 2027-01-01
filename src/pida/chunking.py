@@ -68,11 +68,15 @@ def _split(body, max_chars, overlap_chars):
 
 
 def chunk_document(text, meta, max_chars=600, overlap_chars=150):
-    """Chunks for one parsed document. `meta` is its registry row."""
+    """Chunks for one parsed document. `meta` is its registry row. The header
+    block (title, ids, classification) is not its own chunk: every chunk already
+    starts with that context, and a header chunk only took a retrieval slot."""
     if overlap_chars >= max_chars:
         raise ValueError("overlap must be smaller than the chunk size")
     chunks, n = [], 0
     for heading, body in _sections(text):
+        if heading == "Header":
+            continue
         for piece in _split(body, max_chars, overlap_chars):
             n += 1
             chunks.append(Chunk(

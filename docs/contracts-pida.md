@@ -1,7 +1,10 @@
 # Track 5 contract: Pipeline Inspection Document Assistant (PIDA)
 
-Status: **proposed spec, 2027-01-01.** Nothing below is implemented yet. All data
-is synthetic: a fictional crude oil pipeline operator, fictional segments,
+Status (2027-01-01): **M1, M2, M3 and the local part of M5 are implemented**
+(see `docs/pida/handoff.md`). **M4 is designed, not deployed:** the Databricks
+column of the architecture table below (`ai_parse_document`, Vector Search,
+Delta tables, managed MLflow, a Databricks App) has not been built or run. All
+data is synthetic: a fictional crude oil pipeline operator, fictional segments,
 contractors and regulators. No real operator, regulator or document is used.
 
 ## Problem

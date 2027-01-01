@@ -11,6 +11,9 @@ agents = [
     "mlflow>=3.19.0",
     "openai>=2",
 ]
+app = [
+    "streamlit>=1.69.0",
+]
 dev = [
     "duckdb>=2.0.0",
     "fpdf2>=2.9.1",

@@ -90,7 +90,8 @@ def test_mlflow_trace_records_spans(tmp_path):
     from src.pida import agent, corpus
     from src.pida.tracing import MlflowTracer
 
-    tracer = MlflowTracer(f"sqlite:///{tmp_path / 'mlflow.db'}", experiment="pida-test")
+    tracer = MlflowTracer(f"sqlite:///{tmp_path / 'mlflow.db'}", experiment="pida-test",
+                          artifact_dir=tmp_path / "mlruns")
     c = corpus.build(tmp_path / "docs")
     r = agent.answer("Propose a work order for the SEG-12 corrosion anomaly.", "analyst", c, fakes.KeywordAgent(),
                      tracer=tracer)
