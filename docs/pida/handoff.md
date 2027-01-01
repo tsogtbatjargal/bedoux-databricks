@@ -21,7 +21,7 @@ deletes and paid model calls).
 2. Read `AGENTS.md`, `docs/contracts-pida.md`, ADR 0008–0010 and this file.
 3. Confirm with the owner: start M1 on a new branch from `docs/track5-spec`
    (or from `main` if #49 is merged), e.g. `feat/track5-m1`.
-4. Run the Azure cost check below once the owner has logged in.
+4. The Azure cost check below ran on 2027-01-01 (results in the table). Rerun it before any cloud step.
 
 ## M1 scope (no cloud, no paid calls)
 
@@ -45,18 +45,19 @@ deletes and paid model calls).
 
 ## Azure cost awareness (read before any cloud step)
 
-Facts as of 2027-01-01:
+Facts as of 2027-01-01, after the cost check and the workspace deletion:
 
 | Item | State |
 |---|---|
 | Subscription | "Azure subscription - pay-as-you-go" `90ab58b4-a142-48fc-9eff-b5490d6de15e`, tenant `55a0a400-d97a-4984-9012-23301c9ae1de`. **Real money now**: the trial ended about 2026-11-28 and the $200 credit expired 2026-12-13. |
-| Budget | `initial-warning`: $100 per month from 2026-12-01, alert at $25. **Alert fired 2026-12-22 at $25.16** for December. |
-| Workspace | `adb-adp-dev` in `rg-adp-dev` (canadacentral). Its managed resource group `rg-adp-dev-bedoux-agentic` has a **NAT gateway and public IP that bill every hour whether anything runs or not**, until the workspace is deleted. Likely the main source of December's spend. Unconfirmed. |
-| Lakebase | Azure emailed that the 50% Lakebase compute promotion ends **2027-01-31**; from 2027-02-01 Lakebase compute bills at list price. Track 4 never created a Lakebase database on purpose. Check whether any exists; if one does, report it to the owner before anything else. |
-| Model endpoints | Track 4 used an Azure OpenAI deployment for its eval. Check whether that resource or deployment still exists. |
-| CLI login | On 2027-01-01 the Azure CLI token was blocked by tenant security defaults (`AADSTS530035`). The owner has to log in again interactively. |
+| Budget | `adp-dev-monthly-50`: CAD 50 per month (2026-11-01 to 2027-11-01), alerts at 50%, 80% and 100% to the Owner role. The 50% alert fired 2026-12-22; December reached CAD 52.63 on the budget, past 100%. Amounts are CAD. |
+| Workspace | **Deleted 2027-01-01 ~18:55 UTC** with the owner's approval, with its managed resource group `rg-adp-dev-bedoux-agentic`. Confirmed cause of the spend: December 2026 was CAD 53.27, of which NAT gateway CAD 47.93 and its public IP CAD 5.33 (Cost Management query, ActualCost). Track 4's live environment no longer exists; recreate it with `docs/adp/azure-setup.md` (about an hour) before M4. |
+| Lakebase | The 50% Lakebase compute promotion ends **2027-01-31**. No Databricks meters (DBUs, Lakebase) appeared on the Azure bill in November or December 2026, and the workspace is now deleted, so none exists. |
+| Model endpoints | `tsogloguli-6913-resource` (AIServices, S0, westus3, `rg-adp-dev`) still exists with **no deployments**; it does not bill while empty. November's Track 4 eval calls cost CAD 1.29. M3 can add a deployment here. |
+| Remaining resources | `rg-adp-dev` (the empty OpenAI account, identity `id-adp-github-deploy`) and `NetworkWatcherRG`. None bill. |
+| CLI login | Tenant security defaults block stale tokens (`AADSTS530035`); the owner logs in interactively when a cloud step needs it (done 2027-01-01). |
 
-### Cost check to run first (read-only, after the owner logs in)
+### Cost check (read-only; done 2027-01-01, rerun before cloud work)
 
 Ask the owner to run, in the Claude prompt:
 `! uvx -q --python 3.13 --from azure-cli az login --tenant 55a0a400-d97a-4984-9012-23301c9ae1de`
