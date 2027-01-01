@@ -3,6 +3,14 @@
 This is the technical handoff. Check Git before continuing; recorded state is
 context, not authorization to merge, deploy, publish or call paid APIs.
 
+## Track 5 (proposed, 2027-01-01)
+
+Pipeline Inspection Document Assistant. Spec `docs/contracts-pida.md`, ADR 0010. **Start with `docs/pida/handoff.md`**
+(development steps and Azure cost rules; the subscription now bills real money).
+Nothing implemented. Next task: M1 (generator, chunking, BM25 retrieval, eval
+set, offline scorers), no cloud. The newer handoff on the unmerged
+`docs/agent-setup-track4` branch should be reconciled with this note on merge.
+
 ## Current implementation
 
 Chapters 00–07 are integrated at code level. **372 local tests pass**

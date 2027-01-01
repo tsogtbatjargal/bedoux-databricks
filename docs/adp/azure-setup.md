@@ -1,5 +1,18 @@
 # Azure Databricks setup for Track 4
 
+> **Status 2027-01-01: the Track 4 live environment no longer exists.** With the
+> owner's approval the workspace `adb-adp-dev` was deleted on 2027-01-01 at about
+> 18:55 UTC (`az resource delete`), which removed its managed resource group
+> `rg-adp-dev-bedoux-agentic` (NAT gateway, public IP, storage, VNet, access
+> connector). Reason: on pay-as-you-go the idle NAT gateway and IP cost about
+> CAD 53 a month (December 2026: CAD 53.27 of CAD 53.27). Still present and not
+> billing: `rg-adp-dev` with the Azure OpenAI account `tsogloguli-6913-resource`
+> (no deployments) and the identity `id-adp-github-deploy`, plus `NetworkWatcherRG`.
+> The workspace URL in `databricks.yml` (`azure_dev`), the `ADP_AZURE` CLI profile
+> and the GitHub federated credential now point at nothing. Recreate the workspace
+> with the steps below before Track 5 M4; the new workspace gets a new URL and id.
+> The table below records the environment as it was verified on 2026-11-13.
+
 The bundle's `azure_dev` target deploys the same resources as `dev`. These steps
 are one-time and need a person with workspace admin rights.
 
