@@ -60,6 +60,9 @@ jobs:
       # Track 4 offline eval: fake provider, fails on any forbidden tool
       # execution or SQL status regression.
       - run: uv run --locked python scripts/adp_eval.py
+      # Track 5 offline eval (ADR 0010): retrieval gates from M1, agent gates
+      # from M2. Fails on any measured gate below its threshold.
+      - run: uv run --locked python scripts/pida_eval.py
 
   validate:
     name: Validate bundle

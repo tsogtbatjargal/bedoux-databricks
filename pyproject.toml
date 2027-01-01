@@ -12,6 +12,8 @@ agents = [
 ]
 dev = [
     "duckdb>=2.0.0",
+    "fpdf2>=2.9.1",
+    "pypdf>=7.4.2",
     "pytest>=8,<9",
     "pyyaml>=6.0.3",
     "sqlglot>=30.31.0",

@@ -8,8 +8,56 @@ deletes and paid model calls).
 ## Where things stand
 
 - Spec: `docs/contracts-pida.md`; decision: `docs/adr/0010-no-release-without-passing-eval.md`.
-- Branch `docs/track5-spec`, PR #49 (docs only, not merged). 488 tests pass.
-- Nothing of Track 5 is implemented. Next milestone: **M1**, local only.
+- Branch `docs/track5-spec`, PR #49 (docs only, not merged).
+- **M1 done (2027-01-01)** on `feat/track5-m1`, stacked on `docs/track5-spec`. See "M1 result" below.
+  Next milestone: **M2** (agent engine with the fake provider), local only.
+
+### Owner's plan (2027-01-01), the authority for the rest of Track 5
+
+Goal: publish Track 5 on the portfolio site as cheaply as possible.
+1. M1 and M2 fully local, offline eval in CI. $0.
+2. M3 with one small real model (gpt-5.4-mini on the existing Azure OpenAI
+   account, or Claude Haiku): 3 repeats of the 30 questions, `--max-usd 3` in
+   total. **Tell the owner the model, number of calls and cap before running.**
+   Delete any Azure OpenAI deployment straight after the runs.
+3. Skip M4: no Databricks workspace. Docs say the Databricks version is designed,
+   not deployed. If Databricks Free Edition covers M4 at no cost, tell the owner first.
+4. M5 local: Streamlit app (answers, sources, approve/reject, thumbs-down
+   feedback) and the operations page; screenshots and a short GIF.
+5. Portfolio page draft in this repo, in the style of the Agentic Data Platform
+   page. Do not publish or edit the website repo until the owner reviews it.
+Azure spend stays $0 apart from the capped M3 runs.
+
+### M1 result
+
+- Code: `src/pida/` (`rules`, `generator`, `parse`, `chunking`, `retrieval`,
+  `extract`, `scorers`, `corpus`), `scripts/pida_eval.py`,
+  `config/pida/eval/questions.yml` (30 questions), `tests/test_pida.py`.
+  `fpdf2` and `pypdf` added to the `dev` group. CI runs `scripts/pida_eval.py`.
+- Checks: `uv run --locked python -m pytest -q` → 523 passed (488 before + 35).
+  `uv run --locked python scripts/pida_eval.py --write` → recall@5 100% (22
+  questions), restricted chunks sent 0, extraction 60/60 fields; agent gates
+  "not run" until M2. Results: `docs/pida/evaluation-results.md`.
+- Decisions: 36 docs (12 reports, 6 contracts, 6 notices, 10 logs, FWL-11 with
+  an embedded instruction, SEC-01 restricted to `integrity_lead`). Roles
+  `analyst` (default) and `integrity_lead`. Each role has its own BM25 index,
+  so restricted chunks are never scored and their terms never enter the
+  analyst's IDF. A query naming segments is limited to those segments; at most
+  two chunks per document. Extraction is rules-based (regex over the report
+  template) and quarantines rows whose stated severity disagrees with the rules.
+- Limits: the segment filter and per-document cap were added after cross-document
+  misses on the draft questions, so 100% recall shows the pipeline works on this
+  set, not that it generalizes. The extractor only reads this generator's template.
+- Merge note: `src/**` changes trigger the bundle deploy job on a push to `main`
+  (`dev` target). Merging Track 5 code to `main` is a deployment decision.
+
+### M2 next task
+
+`src/pida/agent.py` with a provider interface and a fake provider; the four
+tools from the contract (read-only, allowlist, `bedoux.boundaries.is_prohibited`
+checked first); answer rules 1–5 applied after the model responds; proposals
+recorded as `awaiting_approval`; result dicts in the shape `src/pida/scorers.py`
+documents. Then turn on the agent gates in `scripts/pida_eval.py`.
 - Why it exists: the owner is interviewing for an AI engineer role built on Azure,
   Databricks and Fabric. Track 5 should show document AI, RAG, evaluation first,
   tracing, least privilege and human approval. Keep it honest: personal project,
