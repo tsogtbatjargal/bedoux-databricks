@@ -8,6 +8,7 @@ dependencies = []
 [dependency-groups]
 agents = [
     "anthropic>=2.8.0",
+    "mlflow>=3.19.0",
     "openai>=2",
 ]
 dev = [

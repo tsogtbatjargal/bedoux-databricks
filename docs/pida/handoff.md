@@ -11,7 +11,7 @@ deletes and paid model calls).
 - Branch `docs/track5-spec`, PR #49 (docs only, not merged).
 - **M1 done (2027-01-01)** on `feat/track5-m1`, stacked on `docs/track5-spec`. See "M1 result" below.
 - **M2 done (2027-01-01)** on `feat/track5-m2`, stacked on `feat/track5-m1`. See "M2 result".
-  Next milestone: **M3** (capped real-model eval); needs the owner's go-ahead.
+- **M3 prepared (2027-01-01)** on `feat/track5-m3`; the paid run waits for the owner. See "M3 prepared".
 
 ### Owner's plan (2027-01-01), the authority for the rest of Track 5
 
@@ -76,12 +76,39 @@ Azure spend stays $0 apart from the capped M3 runs.
   The golden expectations were left as written, so they count as misses.
 - The fake's 93% says the harness works; it is not model quality.
 
-### M3 next task (needs the owner's go-ahead before any paid call)
+### M3 prepared, not run (2027-01-01)
 
-Add PIDA providers reusing `src/adp/budget.py` (Azure OpenAI gpt-5.4-mini,
-Claude Haiku as the alternative), add `--provider` / `--max-usd` / `--repeats`
-to `scripts/pida_eval.py`, estimate calls and worst-case cost, then ask the
-owner with model, calls and cap before running.
+On `feat/track5-m3`, stacked on `feat/track5-m2`. No paid call has been made.
+- `src/pida/providers.py` (Azure OpenAI and Claude; every call reserved against
+  `src/adp/budget.py` first; unexpected model = error), `src/pida/judge.py`
+  (correct/grounded, reported only), `src/pida/tracing.py` (MLflow 3 spans to
+  `.pida-runs/mlflow.db`, git-ignored; `NullTracer` by default).
+- `scripts/pida_eval.py --provider azure-openai --max-usd 3 --repeats 3 --judge --trace --write`
+  writes `docs/pida/evaluation-results-azure-openai.md` (per-run gates, cost,
+  tokens, p50/p95 latency, judge flags) and raw JSON to `.pida-runs/`.
+  A spend cap stops the run (the agent re-raises `BudgetExceeded`; found by
+  the stub test, which first showed the cap turning into provider errors).
+- `mlflow` added to the `agents` group. `tests/test_pida_real_path.py` runs the
+  real path with a stub OpenAI client (skipped when `openai` is missing, as in CI).
+- Checks: pytest 550 passed locally (with the agents group installed).
+- Prices checked 2027-01-01 (Azure Retail Prices API, westus3): gpt-5.4-mini
+  Data Zone $0.825 / $4.95 per M tokens (Global $0.75 / $4.50), same as
+  `budget.py`. Claude Haiku not priced yet; its id must be added to
+  `PRICES_PER_MTOK` from the official page before use.
+- Estimate (not measured): 90 questions × about 3 model calls + about 60 judge
+  calls ≈ 330 calls, about 1.3k input and 0.7k output tokens each → about $1.50.
+  The cap stops at $3.00.
+- Waiting on the owner: approval of model, calls and cap; creating and deleting
+  the Data Zone deployment; how the API key reaches the process.
+
+### M4 finding (tell the owner before acting)
+
+The bundle's `dev` target is already a Databricks Free Edition workspace. Free
+Edition docs (checked 2027-01-01) allow one Vector Search ("AI Search") endpoint
+with one unit, up to 3 Databricks Apps (auto-stop after 24 h), serverless only.
+`ai_parse_document` / `ai_extract` are not mentioned; community reports say
+they are disabled on some Free Edition accounts. Cost $0, but it is a
+deployment and needs the owner's go-ahead; try `ai_parse_document` first.
 
 ## First steps in a new session
 

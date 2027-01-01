@@ -12,6 +12,9 @@
 > and the GitHub federated credential now point at nothing. Recreate the workspace
 > with the steps below before Track 5 M4; the new workspace gets a new URL and id.
 > The table below records the environment as it was verified on 2026-11-13.
+> Before recreating it, read the NAT gateway lesson in `docs/pida/costs.md`:
+> the workspace's managed NAT gateway and public IP bill hourly while idle, so
+> create it only for a working session and delete it when done.
 
 The bundle's `azure_dev` target deploys the same resources as `dev`. These steps
 are one-time and need a person with workspace admin rights.

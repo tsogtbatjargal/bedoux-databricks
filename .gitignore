@@ -8,6 +8,8 @@ workspace.local.md
 __pycache__/
 *.pyc
 .pytest_cache/
+# Track 5 raw eval results and the local MLflow store (summaries go to docs/pida/).
+.pida-runs/
 .DS_Store
 .env
 .env.*
