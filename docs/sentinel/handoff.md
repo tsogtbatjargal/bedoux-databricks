@@ -3,7 +3,7 @@
 This is the technical handoff. Check Git before continuing; recorded state is
 context, not authorization to merge, deploy, publish or call paid APIs.
 
-## Track 5 (in progress: M1 done 2027-01-01)
+## Track 5 (in progress: M1 and M2 done 2027-01-01)
 
 Pipeline Inspection Document Assistant. Spec `docs/contracts-pida.md`, ADR 0010. **Start with `docs/pida/handoff.md`**
 (development steps and Azure cost rules; the subscription now bills real money).

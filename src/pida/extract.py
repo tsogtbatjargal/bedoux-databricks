@@ -56,6 +56,34 @@ def extract_findings(registry, texts):
     return findings, quarantine
 
 
+_CONTRACT = {
+    "contractor": re.compile(r"Maintenance contract MC-\d{2}: (.+?) Document ID"),
+    "segments": re.compile(r"Segments: ((?:SEG-\d{2}(?:, )?)+)"),
+    "immediate": re.compile(r"mobilises within (\d+ hours)"),
+    "scheduled": re.compile(r"completed within (\d+ days)"),
+    "expiry_date": re.compile(r"expires on (\d{4}-\d{2}-\d{2})"),
+}
+
+
+def extract_contract(doc_id, text):
+    """Contract terms for get_contract_terms, or None if a field is missing."""
+    flat = re.sub(r"\s+", " ", text)
+    found = {k: p.search(flat) for k, p in _CONTRACT.items()}
+    if not all(found.values()):
+        return None
+    return {"doc_id": doc_id, "contractor": found["contractor"].group(1).strip(),
+            "segments": [s.strip() for s in found["segments"].group(1).split(",")],
+            "response_time": {"immediate": found["immediate"].group(1), "scheduled": found["scheduled"].group(1),
+                              "monitor": "next inspection cycle"},
+            "expiry_date": found["expiry_date"].group(1)}
+
+
+def extract_contracts(registry, texts):
+    rows = [extract_contract(m["doc_id"], texts[m["doc_id"]]) for m in registry
+            if m["doc_type"] == "maintenance_contract"]
+    return [r for r in rows if r]
+
+
 def field_accuracy(findings, ground_truth):
     """Field-level exact match against the generator's ground truth."""
     total = correct = 0

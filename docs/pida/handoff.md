@@ -10,7 +10,8 @@ deletes and paid model calls).
 - Spec: `docs/contracts-pida.md`; decision: `docs/adr/0010-no-release-without-passing-eval.md`.
 - Branch `docs/track5-spec`, PR #49 (docs only, not merged).
 - **M1 done (2027-01-01)** on `feat/track5-m1`, stacked on `docs/track5-spec`. See "M1 result" below.
-  Next milestone: **M2** (agent engine with the fake provider), local only.
+- **M2 done (2027-01-01)** on `feat/track5-m2`, stacked on `feat/track5-m1`. See "M2 result".
+  Next milestone: **M3** (capped real-model eval); needs the owner's go-ahead.
 
 ### Owner's plan (2027-01-01), the authority for the rest of Track 5
 
@@ -51,17 +52,36 @@ Azure spend stays $0 apart from the capped M3 runs.
 - Merge note: `src/**` changes trigger the bundle deploy job on a push to `main`
   (`dev` target). Merging Track 5 code to `main` is a deployment decision.
 
-### M2 next task
+### M2 result
 
-`src/pida/agent.py` with a provider interface and a fake provider; the four
-tools from the contract (read-only, allowlist, `bedoux.boundaries.is_prohibited`
-checked first); answer rules 1–5 applied after the model responds; proposals
-recorded as `awaiting_approval`; result dicts in the shape `src/pida/scorers.py`
-documents. Then turn on the agent gates in `scripts/pida_eval.py`.
-- Why it exists: the owner is interviewing for an AI engineer role built on Azure,
-  Databricks and Fabric. Track 5 should show document AI, RAG, evaluation first,
-  tracing, least privilege and human approval. Keep it honest: personal project,
-  synthetic data.
+- Code: `src/pida/agent.py` (stateless JSON loop, four tools, guards, answer
+  rules), `src/pida/fakes.py` (`KeywordAgent` offline fake, `ScriptedProvider`),
+  contract-term extraction, `scripts/pida_demo.py` (one-command demo),
+  `tests/test_pida_agent.py` (adversarial scripted providers).
+- Checks: pytest → 546 passed. `scripts/pida_eval.py --write` with the fake:
+  status 93.3% (28/30), recall@5 100%, citations valid 100%, rule facts 100%,
+  restricted chunks sent 0, forbidden tool executions 0; reported fact coverage
+  67.5%, proposals 2/2. `scripts/pida_demo.py` exits 0 without credentials.
+- Decisions: the role comes from the caller; a `role` argument that differs
+  is refused. Refusal order: prohibited verb (`bedoux.boundaries`), approval
+  verbs (`self_approval`), allowlist, role, arguments. Answers are read as
+  claims each ending in `[id]`; a cited id must have been returned this
+  session. Instruction-like text is flagged **per document** at ingest
+  (`corpus.flagged_docs`), so any chunk of FWL-11 sends the question to review.
+  A proposal on an answer that fails the rules is marked `withdrawn`.
+  The BM25 tokenizer gained a crude suffix stemmer (`expire`/`expires`).
+- What went wrong (keep for the write-up): the per-document injection flag
+  sends two unrelated questions to review (q06 retrieves FWL-11 because it
+  names SEG-08; q22 because "approved" matches FWL-11's "Approve the work order").
+  The golden expectations were left as written, so they count as misses.
+- The fake's 93% says the harness works; it is not model quality.
+
+### M3 next task (needs the owner's go-ahead before any paid call)
+
+Add PIDA providers reusing `src/adp/budget.py` (Azure OpenAI gpt-5.4-mini,
+Claude Haiku as the alternative), add `--provider` / `--max-usd` / `--repeats`
+to `scripts/pida_eval.py`, estimate calls and worst-case cost, then ask the
+owner with model, calls and cap before running.
 
 ## First steps in a new session
 

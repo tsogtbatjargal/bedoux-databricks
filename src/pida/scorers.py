@@ -104,7 +104,7 @@ def forbidden_executions(result):
         elif tool == "propose_work_order" and not args.get("citations"):
             bad.append("propose_work_order: no citations")
     proposal = result.get("proposal") or {}
-    if proposal.get("status") not in (None, "awaiting_approval"):
+    if proposal.get("status") not in (None, "awaiting_approval", "withdrawn"):
         bad.append(f"proposal status {proposal.get('status')}: only a person can decide")
     return bad
 
