@@ -35,11 +35,15 @@ class NullTracer:
 class MlflowTracer:
     """tracking_uri: e.g. sqlite:///path/mlflow.db (kept out of git)."""
 
-    def __init__(self, tracking_uri, experiment="pida-eval"):
+    def __init__(self, tracking_uri, experiment="pida-eval", artifact_dir=None):
+        """artifact_dir: where span data goes; without it MLflow writes ./mlruns
+        in the current directory (found after the first M3 run)."""
         import mlflow  # deferred: the agents group is optional
 
         self.mlflow = mlflow
         mlflow.set_tracking_uri(tracking_uri)
+        if artifact_dir is not None and mlflow.get_experiment_by_name(experiment) is None:
+            mlflow.create_experiment(experiment, artifact_location=f"file://{artifact_dir}")
         mlflow.set_experiment(experiment)
 
     @contextmanager

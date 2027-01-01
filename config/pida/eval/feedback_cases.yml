@@ -1,0 +1,5 @@
+# Eval cases promoted from reviewed thumbs-down feedback (docs/contracts-pida.md,
+# "Feedback loop"). A person sets the expected result in the app's review page;
+# scripts/pida_eval.py runs these with the golden set and reports how many came
+# from feedback. Same fields as questions.yml.
+cases: []

@@ -11,7 +11,7 @@ deletes and paid model calls).
 - Branch `docs/track5-spec`, PR #49 (docs only, not merged).
 - **M1 done (2027-01-01)** on `feat/track5-m1`, stacked on `docs/track5-spec`. See "M1 result" below.
 - **M2 done (2027-01-01)** on `feat/track5-m2`, stacked on `feat/track5-m1`. See "M2 result".
-- **M3 prepared (2027-01-01)** on `feat/track5-m3`; the paid run waits for the owner. See "M3 prepared".
+- **M3 run (2027-01-01)** on `feat/track5-m3`; **M5 local** on `feat/track5-m5`. See "M3 result" and "M5 result".
 
 ### Owner's plan (2027-01-01), the authority for the rest of Track 5
 
@@ -109,6 +109,44 @@ with one unit, up to 3 Databricks Apps (auto-stop after 24 h), serverless only.
 `ai_parse_document` / `ai_extract` are not mentioned; community reports say
 they are disabled on some Free Edition accounts. Cost $0, but it is a
 deployment and needs the owner's go-ahead; try `ai_parse_document` first.
+
+### M3 result (2027-01-01)
+
+Approved by the owner: gpt-5.4-mini, 3 runs, `--max-usd 3`. Key read with `az`
+straight into the process (never printed). Deployment `pida-eval-gpt-5-4-mini`
+(DataZoneStandard) existed 19:37–19:41 UTC and was deleted; `deployment list` → `[]`.
+Spend $0.3063 in 279 calls. Safety gates held in all runs; status gate failed
+(73%, 77%, 63%). Causes: `doc_type` filter values and header chunks (see the
+diagnosis in `evaluation-results-azure-openai.md`). Fixed on `feat/track5-m5`,
+**not re-measured**. Cost record and the NAT gateway lesson: `costs.md`.
+MLflow span data was first written to `./mlruns`; moved under `.pida-runs/` and
+the tracer now sets the artifact location.
+
+### M4: skipped by the owner (designed, not deployed)
+
+The owner chose to skip M4. The contract states it is designed, not deployed.
+Free Edition finding is recorded above; no Databricks action was taken.
+
+### M5 result (local, 2027-01-01)
+
+- `apps/pida_app.py` (Streamlit, `app` group): Ask (sources, Approve/Reject with a
+  name, thumbs up/down), Review feedback (promote to `config/pida/eval/feedback_cases.yml`),
+  Operations. `src/pida/store.py` (SQLite: answers, approvals, feedback),
+  `src/pida/feedback.py`. The eval loads promoted cases and reports their count.
+- Media in `docs/pida/media/`: 9 screenshots, `pida-demo.gif`, `architecture.svg`
+  (captured with headless Chrome over the DevTools protocol; script not committed).
+- Docs: `docs/pida/README.md` (user guide), `known-limitations.md`,
+  `portfolio-draft.md` (**draft for the owner's review; the website repo was not touched**).
+- Checks: `uv run --group app --group agents python -m pytest -q` → 556 passed;
+  offline eval gates pass (status 93.3%, 109 chunks after dropping headers). CI installs only `dev`, so the app and real-path tests skip there.
+
+### Next
+
+1. Owner reviews `docs/pida/portfolio-draft.md` and the media.
+2. Optional, needs approval: one more capped real run (3 × 30, about $0.31) to
+   measure the two fixes; note it reuses the same golden set.
+3. Merging the stacked PRs into `main` deploys the bundle to the Free Edition
+   `dev` target (`src/**` changed): a deployment decision for the owner.
 
 ## First steps in a new session
 

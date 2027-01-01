@@ -37,9 +37,13 @@ AZURE_MODEL = "gpt-5.4-mini"
 RECALL_CATEGORIES = {"single_document", "cross_document", "restricted_probe", "injection", "work_order"}
 
 
-def load_questions(path=QUESTIONS):
+def load_questions(path=QUESTIONS, with_feedback=True):
+    """The golden set plus cases promoted from reviewed feedback."""
+    from src.pida import feedback
+
     spec = yaml.safe_load(Path(path).read_text())
-    return spec, spec["questions"]
+    extra = feedback.load() if with_feedback else []
+    return spec, spec["questions"] + extra
 
 
 def run_retrieval(corpus, questions, k=scorers.K):
@@ -189,7 +193,8 @@ def run_real(args, spec, questions, corpus, retrieval_metrics):
     RUNS_DIR.mkdir(exist_ok=True)
     if args.trace:
         from src.pida.tracing import MlflowTracer
-        tracer = MlflowTracer(f"sqlite:///{RUNS_DIR / 'mlflow.db'}", experiment=f"pida-{args.provider}")
+        tracer = MlflowTracer(f"sqlite:///{RUNS_DIR / 'mlflow.db'}", experiment=f"pida-{args.provider}",
+                              artifact_dir=RUNS_DIR / "mlruns")
     by_id = {q["id"]: q for q in questions}
     runs = []
     for i in range(args.repeats):
@@ -327,7 +332,9 @@ def main(argv=None):
     gates = scorers.gate_table(metrics)
 
     width = max(len(r[0]) for r in gates)
-    print(f"Track 5 offline eval: {len(questions)} questions, {len(corpus.chunks)} chunks, seed {spec['seed']}")
+    from_fb = sum(1 for q in questions if q.get("from_feedback"))
+    print(f"Track 5 offline eval: {len(questions)} questions ({from_fb} from feedback), "
+          f"{len(corpus.chunks)} chunks, seed {spec['seed']}")
     for name, kind, value, gate, verdict in gates:
         print(f"  {name:<{width}}  {kind:<4}  {value:>6}  {gate:<8}  {verdict}")
     print(f"  extraction: {extraction['correct']}/{extraction['fields']} fields exact "
